@@ -1,0 +1,6 @@
+{
+  "tenants": {
+    "alder_vine": {"name": "Alder and Vine Imports, Inc.", "country": "US"},
+    "copperline": {"name": "Copperline Provisions LLC", "country": "US"}
+  }
+}

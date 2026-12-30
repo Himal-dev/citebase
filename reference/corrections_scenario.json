@@ -1,0 +1,34 @@
+{
+  "corrections": [
+    {"id": "corr-001", "tenant_id": "alder_vine", "exporter": "Kavara Valley Exports",
+     "document_type": "commercial_invoice", "field": "goods.customer_sku",
+     "match": {"goods.reference": "KV-OL-2L"}, "value": "AVI-2210",
+     "verified": true, "submitted_by": "ops-lead",
+     "note": "Alder and Vine internal SKU for olive oil tins."},
+    {"id": "corr-002", "tenant_id": "alder_vine", "exporter": "Kavara Valley Exports",
+     "document_type": "commercial_invoice",
+     "file": "D-02_Invoice_photo_KAV-INV-2027-0121.jpg",
+     "field": "goods.total_price", "match": {"goods.reference": "KV-OL-2L"},
+     "value": 12700.0, "currency": "EUR", "verified": true,
+     "submitted_by": "ops-lead",
+     "note": "Stamp obscured the line total on the photo. Verified against bank advice."},
+    {"id": "corr-003", "tenant_id": "alder_vine", "exporter": "Kavara Valley Exports",
+     "document_type": "commercial_invoice", "field": "goods.customer_sku",
+     "match": {"goods.reference": "KV-DT-500"}, "value": "AVI-9999",
+     "verified": false, "submitted_by": "new-joiner",
+     "note": "Unverified. Must never be applied."},
+    {"id": "corr-004", "tenant_id": "copperline", "exporter": "Kavara Valley Exports",
+     "document_type": "commercial_invoice", "field": "goods.customer_sku",
+     "match": {"goods.reference": "KV-DT-500"}, "value": "COP-DATE-500G",
+     "verified": true, "submitted_by": "copperline-ops",
+     "note": "Copperline internal SKU for date boxes."}
+  ],
+  "steps": [
+    {"step": 1, "action": "process", "tenant_id": "alder_vine", "shipment": "documents/packet_alder"},
+    {"step": 2, "action": "submit_corrections", "ids": ["corr-001", "corr-002", "corr-003"]},
+    {"step": 3, "action": "process", "tenant_id": "alder_vine", "shipment": "documents/packet_alder"},
+    {"step": 4, "action": "submit_corrections", "ids": ["corr-004"]},
+    {"step": 5, "action": "process", "tenant_id": "copperline", "shipment": "documents/packet_copper"},
+    {"step": 6, "action": "process", "tenant_id": "alder_vine", "shipment": "documents/packet_alder"}
+  ]
+}
