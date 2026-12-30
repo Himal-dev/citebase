@@ -1,0 +1,675 @@
+{
+  "$defs": {
+    "ContainerSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "container_number": {
+          "title": "Container Number",
+          "type": "string"
+        },
+        "seal_number": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Seal Number"
+        },
+        "package_count": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Package Count"
+        },
+        "net_weight_kg": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Net Weight Kg"
+        },
+        "gross_weight_kg": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Gross Weight Kg"
+        }
+      },
+      "required": [
+        "container_number"
+      ],
+      "title": "ContainerSummary",
+      "type": "object"
+    },
+    "CrossCheckMetric": {
+      "additionalProperties": false,
+      "properties": {
+        "field_name": {
+          "title": "Field Name",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "MATCH",
+            "MISMATCH",
+            "MISSING",
+            "CORRECTED",
+            "NEEDS_REVIEW"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "severity": {
+          "enum": [
+            "CRITICAL",
+            "WARNING",
+            "INFO"
+          ],
+          "title": "Severity",
+          "type": "string"
+        },
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "sources": {
+          "items": {
+            "$ref": "#/$defs/MetricSource"
+          },
+          "title": "Sources",
+          "type": "array"
+        }
+      },
+      "required": [
+        "field_name",
+        "status",
+        "severity",
+        "description"
+      ],
+      "title": "CrossCheckMetric",
+      "type": "object"
+    },
+    "DocumentRef": {
+      "additionalProperties": false,
+      "properties": {
+        "document_type": {
+          "title": "Document Type",
+          "type": "string"
+        },
+        "file": {
+          "title": "File",
+          "type": "string"
+        },
+        "pages": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Pages",
+          "type": "array"
+        },
+        "document_number": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Document Number"
+        }
+      },
+      "required": [
+        "document_type",
+        "file",
+        "pages"
+      ],
+      "title": "DocumentRef",
+      "type": "object"
+    },
+    "InvoiceSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "invoice_number": {
+          "title": "Invoice Number",
+          "type": "string"
+        },
+        "invoice_date": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Invoice Date"
+        },
+        "currency": {
+          "title": "Currency",
+          "type": "string"
+        },
+        "total_amount": {
+          "title": "Total Amount",
+          "type": "number"
+        },
+        "total_amount_usd": {
+          "title": "Total Amount Usd",
+          "type": "number"
+        },
+        "incoterms": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Incoterms"
+        }
+      },
+      "required": [
+        "invoice_number",
+        "currency",
+        "total_amount",
+        "total_amount_usd"
+      ],
+      "title": "InvoiceSummary",
+      "type": "object"
+    },
+    "MetricSource": {
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "title": "File",
+          "type": "string"
+        },
+        "page": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Page"
+        },
+        "document_type": {
+          "title": "Document Type",
+          "type": "string"
+        },
+        "value": {
+          "default": null,
+          "title": "Value"
+        }
+      },
+      "required": [
+        "file",
+        "document_type"
+      ],
+      "title": "MetricSource",
+      "type": "object"
+    },
+    "Party": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name"
+        },
+        "address": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Address"
+        },
+        "country": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Country"
+        }
+      },
+      "title": "Party",
+      "type": "object"
+    },
+    "PortsAndDestination": {
+      "additionalProperties": false,
+      "properties": {
+        "port_of_loading": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Port Of Loading"
+        },
+        "port_of_loading_code": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Port Of Loading Code"
+        },
+        "port_of_discharge": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Port Of Discharge"
+        },
+        "port_of_discharge_code": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Port Of Discharge Code"
+        }
+      },
+      "title": "PortsAndDestination",
+      "type": "object"
+    },
+    "RunStats": {
+      "additionalProperties": false,
+      "properties": {
+        "duration_seconds": {
+          "title": "Duration Seconds",
+          "type": "number"
+        },
+        "llm_calls": {
+          "title": "Llm Calls",
+          "type": "integer"
+        },
+        "input_tokens": {
+          "title": "Input Tokens",
+          "type": "integer"
+        },
+        "output_tokens": {
+          "title": "Output Tokens",
+          "type": "integer"
+        },
+        "estimated_cost_usd": {
+          "title": "Estimated Cost Usd",
+          "type": "number"
+        }
+      },
+      "required": [
+        "duration_seconds",
+        "llm_calls",
+        "input_tokens",
+        "output_tokens",
+        "estimated_cost_usd"
+      ],
+      "title": "RunStats",
+      "type": "object"
+    },
+    "ShipmentGoodSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "reference": {
+          "title": "Reference",
+          "type": "string"
+        },
+        "customer_sku": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Customer Sku"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
+        },
+        "package_count": {
+          "title": "Package Count",
+          "type": "integer"
+        },
+        "quantity_pieces": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Quantity Pieces"
+        },
+        "net_weight_kg": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Net Weight Kg"
+        },
+        "gross_weight_kg": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Gross Weight Kg"
+        },
+        "total_price_usd": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Total Price Usd"
+        }
+      },
+      "required": [
+        "reference",
+        "package_count"
+      ],
+      "title": "ShipmentGoodSummary",
+      "type": "object"
+    },
+    "ShipmentSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "mbl_number": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Mbl Number"
+        },
+        "carrier_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Carrier Name"
+        },
+        "vessel_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Vessel Name"
+        },
+        "voyage_number": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Voyage Number"
+        },
+        "exporter": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Party"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "consignee": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Party"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "ports_and_destination": {
+          "$ref": "#/$defs/PortsAndDestination"
+        },
+        "country_of_origin": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Country Of Origin"
+        },
+        "invoices": {
+          "items": {
+            "$ref": "#/$defs/InvoiceSummary"
+          },
+          "title": "Invoices",
+          "type": "array"
+        },
+        "containers": {
+          "items": {
+            "$ref": "#/$defs/ContainerSummary"
+          },
+          "title": "Containers",
+          "type": "array"
+        },
+        "total_packages": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Total Packages"
+        },
+        "net_weight_kg": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Net Weight Kg"
+        },
+        "gross_weight_kg": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Gross Weight Kg"
+        },
+        "total_amount_usd": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Total Amount Usd"
+        },
+        "goods": {
+          "items": {
+            "$ref": "#/$defs/ShipmentGoodSummary"
+          },
+          "title": "Goods",
+          "type": "array"
+        },
+        "documents": {
+          "items": {
+            "$ref": "#/$defs/DocumentRef"
+          },
+          "title": "Documents",
+          "type": "array"
+        }
+      },
+      "required": [
+        "ports_and_destination"
+      ],
+      "title": "ShipmentSummary",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Strict representation of reference/schemas/shipment_record.schema.json.",
+  "properties": {
+    "shipment_id": {
+      "title": "Shipment Id",
+      "type": "string"
+    },
+    "tenant_id": {
+      "title": "Tenant Id",
+      "type": "string"
+    },
+    "shipment_summary": {
+      "$ref": "#/$defs/ShipmentSummary"
+    },
+    "cross_check_metrics": {
+      "items": {
+        "$ref": "#/$defs/CrossCheckMetric"
+      },
+      "title": "Cross Check Metrics",
+      "type": "array"
+    },
+    "applied_corrections": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Applied Corrections",
+      "type": "array"
+    },
+    "run_stats": {
+      "$ref": "#/$defs/RunStats"
+    }
+  },
+  "required": [
+    "shipment_id",
+    "tenant_id",
+    "shipment_summary",
+    "run_stats"
+  ],
+  "title": "ShipmentRecord",
+  "type": "object"
+}
