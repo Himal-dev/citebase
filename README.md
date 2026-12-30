@@ -9,18 +9,19 @@ stamps, skewed low-contrast scans, multi-sheet Excel workbooks with
 formulas. Someone has to turn that pile into one clean record, flag the
 problems that matter, and prove every value came from a source.
 
+![The problem: stamped photos, skewed scans, mixed units and currencies, a separator page, and sheets that disagree](docs/assets/problem.gif)
+
 Citebase does that. It extracts each document into a schema-validated
 record, grounds every field to its source, normalises currencies and
 weights, reconciles documents against each other at the right scope,
 and learns from user corrections without ever leaking one tenant's data
 into another tenant's results.
 
-![Citebase demo: messy packet intake, workbook conflict detection, extraction with provenance, reconciliation, evaluation, and correction learning with cited answers](docs/assets/demo.gif)
+![The solution: intake gate, extraction grounded to source, conflicts cited on both sides, measured evaluation, cited answers and refusal](docs/assets/solution.gif)
 
-The demo runs the Alder packet through the five-stage UI with the
-offline deterministic engine, then shows correction learning and a
-cited answer with a refusal. A static frame is in
-`docs/assets/demo-poster.png`.
+The solution runs the Alder packet through the pipeline with the
+offline deterministic engine. Static frames are in
+`docs/assets/problem-poster.png` and `docs/assets/solution-poster.png`.
 
 ## Quickstart, offline first
 
@@ -105,6 +106,8 @@ may be learned. Verified allowlisted fields can become standing rules.
 Price and weight corrections must pin to one document. Unverified
 corrections are never applied. Stores, caches and outputs partition by
 tenant in code.
+
+![Trust: corrections learned per tenant, isolation across a six-step replay, and explicit refusal on unsupported questions](docs/assets/trust.gif)
 
 Questions over extracted documents cite their source or refuse:
 
