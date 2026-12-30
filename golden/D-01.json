@@ -1,0 +1,52 @@
+{
+  "file": "D-01_Commercial_Invoice_KAV-INV-2027-0117.pdf",
+  "pages": [
+    1
+  ],
+  "document_type": "commercial_invoice",
+  "document_number": "KAV-INV-2027-0117",
+  "document_date": "2027-01-17",
+  "exporter": {
+    "name": "KAVARA VALLEY EXPORTS LTD",
+    "address": null,
+    "country": null
+  },
+  "consignee": {
+    "name": "ALDER AND VINE IMPORTS, INC.",
+    "address": null,
+    "country": null
+  },
+  "incoterms": "CFR",
+  "currency": "USD",
+  "total_amount": 51060.0,
+  "total_packages": 2100,
+  "net_weight": 16800.0,
+  "gross_weight": 18000.0,
+  "weight_unit": "KG",
+  "goods": [
+    {
+      "reference": "KV-OL-2L",
+      "description": "Olive oil 2L tins",
+      "package_count": 1200,
+      "package_type": "CTN",
+      "quantity_pieces": 1200,
+      "unit_price": 13.75,
+      "total_price": 16500.0,
+      "net_weight": 6000.0,
+      "gross_weight": 6300.0,
+      "weight_unit": "KG"
+    },
+    {
+      "reference": "KV-DT-500",
+      "description": "Pitted dates 500g boxes",
+      "package_count": 900,
+      "package_type": "CTN",
+      "quantity_pieces": 10800,
+      "unit_price": 3.2,
+      "total_price": 34560.0,
+      "net_weight": 10800.0,
+      "gross_weight": 11700.0,
+      "weight_unit": "KG"
+    }
+  ]
+}

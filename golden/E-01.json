@@ -1,0 +1,52 @@
+{
+  "file": "E-01_Commercial_Invoice_KAV-INV-2027-0130.pdf",
+  "pages": [
+    1
+  ],
+  "document_type": "commercial_invoice",
+  "document_number": "KAV-INV-2027-0130",
+  "document_date": "2027-01-30",
+  "exporter": {
+    "name": "KAVARA VALLEY EXPORTS LTD",
+    "address": null,
+    "country": null
+  },
+  "consignee": {
+    "name": "COPPERLINE PROVISIONS LLC",
+    "address": null,
+    "country": null
+  },
+  "incoterms": "CFR",
+  "currency": "USD",
+  "total_amount": 33220.0,
+  "total_packages": 1700,
+  "net_weight": 10600.0,
+  "gross_weight": 11500.0,
+  "weight_unit": "KG",
+  "goods": [
+    {
+      "reference": "KV-OL-2L",
+      "description": "Olive oil 2L tins",
+      "package_count": 1400,
+      "package_type": "CTN",
+      "quantity_pieces": 1400,
+      "unit_price": 14.9,
+      "total_price": 20860.0,
+      "net_weight": 7000.0,
+      "gross_weight": 7630.0,
+      "weight_unit": "KG"
+    },
+    {
+      "reference": "KV-DT-500",
+      "description": "Pitted dates 500g boxes",
+      "package_count": 300,
+      "package_type": "CTN",
+      "quantity_pieces": 3600,
+      "unit_price": 3.43,
+      "total_price": 12360.0,
+      "net_weight": 3600.0,
+      "gross_weight": 3870.0,
+      "weight_unit": "KG"
+    }
+  ]
+}
