@@ -1,0 +1,2215 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Citebase, Transparent 5-Stage Customs Document Pipeline</title>
+  <style>
+    :root,
+    [data-theme="light"] {
+      --bg: oklch(0.980 0.003 85);
+      --surface: oklch(1.000 0 0);
+      --surface-subtle: oklch(0.962 0.004 85);
+      --border: oklch(0.892 0.006 85);
+      --border-strong: oklch(0.750 0.010 250);
+      --text: oklch(0.190 0.015 250);
+      --text-secondary: oklch(0.445 0.014 250);
+      --text-muted: oklch(0.580 0.012 250);
+      --accent: oklch(0.455 0.130 175);
+      --accent-tint: oklch(0.945 0.025 175);
+      --ok: oklch(0.465 0.135 150);
+      --ok-tint: oklch(0.945 0.030 150);
+      --warn: oklch(0.525 0.140 72);
+      --warn-tint: oklch(0.955 0.038 78);
+      --err: oklch(0.515 0.185 25);
+      --err-tint: oklch(0.950 0.030 25);
+      --spotlight-stroke: #0d9488;
+      --spotlight-fill: rgba(13, 148, 136, 0.14);
+      --spotlight-warn: #d97706;
+      --spotlight-warn-fill: rgba(217, 119, 6, 0.16);
+    }
+
+    [data-theme="dark"] {
+      --bg: oklch(0.155 0.010 250);
+      --surface: oklch(0.190 0.011 250);
+      --surface-subtle: oklch(0.170 0.010 250);
+      --border: oklch(0.270 0.012 250);
+      --border-strong: oklch(0.380 0.014 250);
+      --text: oklch(0.945 0.006 250);
+      --text-secondary: oklch(0.720 0.012 250);
+      --text-muted: oklch(0.550 0.012 250);
+      --accent: oklch(0.750 0.125 175);
+      --accent-tint: oklch(0.235 0.035 175);
+      --ok: oklch(0.740 0.135 150);
+      --ok-tint: oklch(0.230 0.038 150);
+      --warn: oklch(0.790 0.140 78);
+      --warn-tint: oklch(0.240 0.042 78);
+      --err: oklch(0.680 0.180 25);
+      --err-tint: oklch(0.230 0.048 25);
+      --spotlight-stroke: #2dd4bf;
+      --spotlight-fill: rgba(45, 212, 191, 0.18);
+      --spotlight-warn: #fbbf24;
+      --spotlight-warn-fill: rgba(251, 191, 36, 0.20);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+      font-size: 13.5px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .mono {
+      font-family: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .header-inner {
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .logo { font-weight: 600; font-size: 15px; letter-spacing: -0.01em; display: flex; align-items: center; gap: 8px; }
+    .logo span { color: var(--text-muted); font-weight: 400; font-size: 13px; }
+
+    button, select, input {
+      font-family: inherit;
+      font-size: 12.5px;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 12px;
+      cursor: pointer;
+      transition: border-color 120ms ease, background 120ms ease;
+    }
+
+    button:hover:not(:disabled), select:hover { border-color: var(--border-strong); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    [data-theme="dark"] .btn-primary { color: oklch(0.14 0.02 250); }
+    .btn-primary:hover:not(:disabled) { opacity: 0.92; }
+
+    .btn-text {
+      background: none;
+      border: none;
+      padding: 4px 8px;
+      color: var(--text-secondary);
+    }
+
+    .btn-text:hover { color: var(--accent); }
+    .btn-sm { padding: 4px 9px; font-size: 11.5px; }
+    .btn-xs { padding: 2px 7px; font-size: 11px; border-radius: 5px; }
+
+    main {
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 22px 24px 72px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Section 1: Picker */
+    .picker-shell {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .picker-minimized-bar {
+      display: none;
+      padding: 12px 18px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface-subtle);
+      flex-wrap: wrap;
+    }
+
+    .picker-shell.minimized .picker-minimized-bar { display: flex; }
+    .picker-shell.minimized .picker-expanded-body { display: none; }
+
+    .picker-expanded-body {
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .section-title { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+    .quick-picks { display: flex; gap: 6px; flex-wrap: wrap; }
+    .quick-btn { padding: 4px 10px; font-size: 12px; border-radius: 999px; color: var(--text-secondary); }
+
+    .sample-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 860px) {
+      .sample-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .sample-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 9px;
+      overflow: hidden;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      text-align: left;
+      padding: 0;
+    }
+
+    .sample-card.selected {
+      border-color: var(--accent);
+      background: var(--accent-tint);
+    }
+
+    .thumb-wrap {
+      height: 128px;
+      background: var(--surface-subtle);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 8px;
+      position: relative;
+      width: 100%;
+    }
+
+    .thumb-wrap img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 3px; }
+
+    .check-dot {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      width: 19px;
+      height: 19px;
+      border-radius: 50%;
+      border: 1.5px solid var(--border-strong);
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: transparent;
+    }
+
+    .sample-card.selected .check-dot {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    [data-theme="dark"] .sample-card.selected .check-dot { color: oklch(0.14 0.02 250); }
+
+    .golden-pill {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--ok-tint);
+      color: var(--ok);
+    }
+
+    .card-meta { padding: 9px 11px; }
+    .card-title { font-size: 12.5px; font-weight: 600; color: var(--text); }
+    .card-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+    .upload-card {
+      border-style: dashed;
+      align-items: center;
+      justify-content: center;
+      padding: 18px 12px;
+      text-align: center;
+      min-height: 184px;
+      gap: 5px;
+    }
+
+    .run-bar {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .run-options {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+
+    .run-options label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+    .run-buttons { display: flex; align-items: center; gap: 8px; }
+
+    /* 5-Stage Step-by-Step Execution Section */
+    #executionSection { display: none; flex-direction: column; gap: 14px; }
+    #executionSection.visible { display: flex; }
+
+    .stepper {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    @media (max-width: 900px) {
+      .stepper { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .step-tab {
+      border: none;
+      border-right: 1px solid var(--border);
+      border-bottom: 2.5px solid transparent;
+      border-radius: 0;
+      padding: 11px 13px;
+      background: transparent;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .step-tab:last-child { border-right: none; }
+    .step-tab.done .s-num { color: var(--ok); }
+    .step-tab.active { background: var(--accent-tint); border-bottom-color: var(--accent); }
+    .s-num { font-size: 11px; font-weight: 600; color: var(--text-muted); margin-right: 5px; }
+    .step-tab.active .s-num { color: var(--accent); }
+    .s-name { font-weight: 500; font-size: 12.5px; }
+    .step-tab.active .s-name { font-weight: 600; }
+
+    .stage-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .panel-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .code-contract-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 5px;
+      padding: 3px 9px;
+      border-radius: 5px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+
+    .badge-ok { background: var(--ok-tint); color: var(--ok); }
+    .badge-warn { background: var(--warn-tint); color: var(--warn); }
+    .badge-err { background: var(--err-tint); color: var(--err); }
+    .badge-accent { background: var(--accent-tint); color: var(--accent); }
+    .badge-neutral { background: var(--surface-subtle); color: var(--text-secondary); border: 1px solid var(--border); }
+
+    .compare-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--surface);
+    }
+
+    .compare-head {
+      padding: 10px 14px;
+      background: var(--surface-subtle);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Stage 01: 7-Signal Gate Grid */
+    .signal-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 7px;
+      margin-top: 10px;
+    }
+
+    .signal-pill {
+      padding: 6px 9px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 11.5px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .signal-pill.hit {
+      border-color: color-mix(in oklab, var(--ok) 45%, var(--border));
+      background: color-mix(in oklab, var(--ok-tint) 45%, var(--surface));
+    }
+
+    /* Stage 02: Before vs After Scan Pre-Processing */
+    .before-after-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      border-top: 1px solid var(--border);
+    }
+
+    @media (max-width: 860px) {
+      .before-after-grid { grid-template-columns: 1fr; }
+    }
+
+    .ba-col {
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid var(--border);
+      background: var(--surface-subtle);
+    }
+
+    .ba-col:last-child { border-right: none; }
+
+    .ba-head {
+      padding: 7px 12px;
+      font-size: 11.5px;
+      font-weight: 600;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .ba-img-wrap {
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 310px;
+    }
+
+    .ba-img-wrap img {
+      max-width: 100%;
+      max-height: 360px;
+      object-fit: contain;
+      border-radius: 4px;
+      background: #fff;
+      box-shadow: 0 1px 6px rgba(15, 23, 42, 0.08);
+    }
+
+    /* Stage 03: Split Workspace */
+    .doc-output-split {
+      display: grid;
+      grid-template-columns: minmax(340px, 1.05fr) minmax(0, 1.35fr);
+      border-top: 1px solid var(--border);
+    }
+
+    @media (max-width: 960px) {
+      .doc-output-split { grid-template-columns: 1fr; }
+    }
+
+    .doc-pane {
+      border-right: 1px solid var(--border);
+      background: var(--surface-subtle);
+      display: flex;
+      flex-direction: column;
+      min-height: 440px;
+    }
+
+    .doc-pane-bar {
+      padding: 7px 12px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      min-height: 36px;
+    }
+
+    .doc-canvas-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      overflow: auto;
+    }
+
+    .bbox-stage {
+      position: relative;
+      display: inline-block;
+      line-height: 0;
+      max-width: 100%;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.08);
+      border-radius: 4px;
+      overflow: hidden;
+      background: #fff;
+    }
+
+    .bbox-stage img {
+      display: block;
+      max-width: 100%;
+      max-height: 520px;
+      width: auto;
+      height: auto;
+      user-select: none;
+    }
+
+    .bbox-stage svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: auto;
+    }
+
+    .xlsx-cell-card {
+      margin-top: 10px;
+      padding: 9px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      width: 100%;
+      max-width: 440px;
+      font-size: 12px;
+    }
+
+    /* Stage 04: Alignment Matrix & Visual Evidence Strip */
+    .matrix-cell-match { color: var(--ok); font-weight: 600; }
+    .matrix-cell-conflict { color: var(--err); font-weight: 700; background: var(--err-tint); }
+    .matrix-cell-na { color: var(--text-muted); }
+
+    .evidence-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+      padding: 12px 14px;
+      background: var(--surface-subtle);
+      border-top: 1px solid var(--border);
+    }
+
+    .evidence-tile {
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: var(--surface);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .evidence-tile-head {
+      padding: 7px 10px;
+      background: var(--surface-subtle);
+      border-bottom: 1px solid var(--border);
+      font-size: 11.5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .evidence-tile-body {
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 180px;
+      background: var(--surface-subtle);
+    }
+
+    .evidence-tile-body .bbox-stage img { max-height: 240px; }
+
+    .diff-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    .diff-table th,
+    .diff-table td {
+      padding: 7px 11px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .diff-table th {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      background: var(--surface-subtle);
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+
+    .diff-table tbody tr.groundable-row {
+      cursor: pointer;
+      transition: background 90ms ease;
+    }
+
+    .diff-table tbody tr.groundable-row:hover { background: var(--surface-subtle); }
+    .diff-table tbody tr.flagged-row { background: color-mix(in oklab, var(--warn-tint) 45%, transparent); }
+    .diff-table tbody tr.active-grounded-row { background: var(--accent-tint) !important; }
+    .diff-table tr:last-child td { border-bottom: none; }
+
+    .kv-chip {
+      padding: 6px 9px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface);
+      cursor: pointer;
+      transition: border-color 110ms ease, background 110ms ease;
+    }
+
+    .kv-chip:hover, .kv-chip.active-grounded-row {
+      border-color: var(--accent);
+      background: var(--accent-tint);
+    }
+
+    .side-by-side {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .side-col { border-right: 1px solid var(--border); display: flex; flex-direction: column; }
+    .side-col:last-child { border-right: none; }
+    .side-col-title {
+      padding: 8px 14px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-subtle);
+    }
+
+    pre {
+      padding: 12px 14px;
+      overflow-x: auto;
+      font-size: 11.5px;
+      line-height: 1.5;
+      max-height: 420px;
+    }
+
+    details.code-expander {
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+    }
+
+    details.code-expander > summary {
+      cursor: pointer;
+      font-size: 12px;
+      color: var(--text-muted);
+      list-style: none;
+    }
+
+    details.code-expander > summary::-webkit-details-marker { display: none; }
+    details.code-expander > summary:hover { color: var(--accent); }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 60;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      width: min(1080px, 96vw);
+      height: 88vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-head {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface-subtle);
+    }
+
+    .modal-body {
+      flex: 1;
+      background: var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: auto;
+    }
+
+    .modal-body iframe { width: 100%; height: 100%; border: none; background: #fff; }
+    .modal-body img { max-width: 100%; max-height: 100%; object-fit: contain; padding: 12px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="logo">
+        Citebase <span>5-Stage Customs Document Agent &amp; Grounded Provenance</span>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <a href="/archify" target="_blank" style="text-decoration:none;">
+          <button type="button" class="btn-text">Architecture Diagram &nearr;</button>
+        </a>
+        <button type="button" class="btn-text" onclick="toggleTheme()">Light / Dark</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- SECTION 1: DOCUMENT PICKER -->
+    <section class="picker-shell" id="pickerShell">
+      <div class="picker-minimized-bar">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <span class="badge badge-neutral" id="minSummaryCount">1 doc</span>
+          <span style="font-weight:600;font-size:13px;" id="minSummaryFiles">D-01</span>
+          <span style="color:var(--text-muted);font-size:12px;" id="minSummaryMeta"></span>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn-sm" onclick="setPickerMinimized(false)">Change Selection &#9662;</button>
+          <button type="button" class="btn-sm btn-primary" onclick="autoRun()">&#9654; Re-Run</button>
+        </div>
+      </div>
+
+      <div class="picker-expanded-body">
+        <div class="section-head">
+          <h2 class="section-title">1. Pick Sample Document(s) or Add Your Own</h2>
+          <div class="quick-picks">
+            <button type="button" class="quick-btn" onclick="pickPreset(['D-01'], 'alder_vine')">D-01 (Digital PDF)</button>
+            <button type="button" class="quick-btn" onclick="pickPreset(['D-02'], 'alder_vine')">D-02 (Stamped Photo)</button>
+            <button type="button" class="quick-btn" onclick="pickPreset(['D-03'], 'alder_vine')">D-03 (Excel Sheet!Cell)</button>
+            <button type="button" class="quick-btn" onclick="pickPreset(['D-05'], 'alder_vine')">D-05 (Multi-Page Split)</button>
+            <button type="button" class="quick-btn" onclick="pickPreset(['D-01','D-02','D-03','D-04','D-05'], 'alder_vine')">Packet Alder (All 5)</button>
+            <button type="button" class="quick-btn" onclick="pickPreset(['E-01','E-02'], 'copperline')">Packet Copper (All 2)</button>
+          </div>
+        </div>
+
+        <div class="sample-grid" id="sampleGrid"></div>
+
+        <div class="run-bar">
+          <div class="run-options">
+            <span id="selectionCount" style="font-weight:600;color:var(--text);">1 document selected</span>
+            <span style="color:var(--border-strong);">|</span>
+            <span style="font-weight:500;color:var(--text);">Engines:</span>
+            <label><input type="checkbox" class="eng-chk" value="deterministic" checked /> Deterministic (offline)</label>
+            <label><input type="checkbox" class="eng-chk" value="cloud" /> Frontier VLM</label>
+            <label><input type="checkbox" class="eng-chk" value="mlx_qwen35" /> MLX Qwen3.5-9B</label>
+            <label><input type="checkbox" class="eng-chk" value="mlx_qwen25" /> MLX Qwen2.5-VL-7B</label>
+            <label><input type="checkbox" class="eng-chk" value="ocr" /> Native OCR</label>
+            <button type="button" class="quick-btn" onclick="selectAllEngines()">Compare All</button>
+            <span style="color:var(--border-strong);">|</span>
+            <label>
+              Tenant:
+              <select id="tenantSelect">
+                <option value="alder_vine">alder_vine (Alder and Vine)</option>
+                <option value="copperline">copperline (Copperline)</option>
+              </select>
+            </label>
+            <label>
+              <input type="checkbox" id="corrToggle" checked />
+              Apply verified rules
+            </label>
+            <details style="display:inline-block;">
+              <summary style="cursor:pointer;font-size:12px;color:var(--text-muted);list-style:none;">API Key &#9662;</summary>
+              <div style="margin-top:6px;display:flex;gap:6px;">
+                <select id="providerSelect" style="padding:4px 8px;font-size:12px;">
+                  <option value="openai">OpenAI (gpt-4.1)</option>
+                  <option value="gemini">Gemini (2.5-flash)</option>
+                  <option value="anthropic">Claude Sonnet 4</option>
+                </select>
+                <input type="password" id="apiKeyInput" placeholder="sk-... (optional)" style="padding:4px 8px;font-size:12px;width:145px;" />
+              </div>
+            </details>
+          </div>
+
+          <div class="run-buttons">
+            <button type="button" id="btnStepStart" onclick="startStepByStep()">Step-by-Step &rarr;</button>
+            <button type="button" id="btnAutoStart" class="btn-primary" onclick="autoRun()">&#9654; Auto-Run Pipeline</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: 5-STAGE 1:1 CODE-MAPPED PIPELINE -->
+    <section id="executionSection">
+      <div class="section-head" style="margin-bottom:0;">
+        <h2 class="section-title">2. Pipeline Execution (1 Stage = 1 Python Module)</h2>
+        <div style="display:flex;gap:8px;">
+          <button type="button" id="btnPrev" onclick="moveStep(-1)">&larr; Previous</button>
+          <button type="button" id="btnNext" class="btn-primary" onclick="moveStep(1)">Next Stage &rarr;</button>
+        </div>
+      </div>
+
+      <nav class="stepper">
+        <button class="step-tab" id="tab-0" onclick="goToStep(0)">
+          <div><span class="s-num mono">01</span><span class="s-name">Validate Gate</span></div>
+          <span class="mono" style="font-size:11px;color:var(--text-muted);" id="t-step1"></span>
+        </button>
+        <button class="step-tab" id="tab-1" onclick="goToStep(1)">
+          <div><span class="s-num mono">02</span><span class="s-name">Pre-Process</span></div>
+          <span class="mono" style="font-size:11px;color:var(--text-muted);" id="t-step2"></span>
+        </button>
+        <button class="step-tab" id="tab-2" onclick="goToStep(2)">
+          <div><span class="s-num mono">03</span><span class="s-name">Extract &amp; Ground</span></div>
+          <span class="mono" style="font-size:11px;color:var(--text-muted);" id="t-step3"></span>
+        </button>
+        <button class="step-tab" id="tab-3" onclick="goToStep(3)">
+          <div><span class="s-num mono">04</span><span class="s-name">Reconcile</span></div>
+          <span class="mono" style="font-size:11px;color:var(--text-muted);" id="t-step4"></span>
+        </button>
+        <button class="step-tab" id="tab-4" onclick="goToStep(4)">
+          <div><span class="s-num mono">05</span><span class="s-name">Benchmark &amp; Eval</span></div>
+          <span class="mono" style="font-size:11px;color:var(--text-muted);" id="t-step5"></span>
+        </button>
+      </nav>
+
+      <div class="stage-panel" id="stagePanel"></div>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="fileModal" onclick="if(event.target===this)closeFileModal()">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span class="mono" style="font-weight:600;" id="fileModalTitle">Document Viewer</span>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <a id="fileModalNewTab" href="#" target="_blank" style="text-decoration:none;">
+            <button type="button" class="btn-sm">Open Raw File in New Tab &nearr;</button>
+          </a>
+          <button type="button" class="btn-sm" onclick="closeFileModal()">Close [Esc]</button>
+        </div>
+      </div>
+      <div class="modal-body" id="fileModalBody"></div>
+    </div>
+  </div>
+
+  <script>
+    let catalog = [];
+    let snippets = {};
+    let selectedIds = new Set(["D-01"]);
+    let customUploads = [];
+    let runResult = null;
+    let activeStep = 0;
+    let activeEngineTab = "cloud";
+    let autoTimer = null;
+    let extractViewMode = "table"; // "table" | "json"
+    let evalViewMode = "table"; // "table" | "json"
+    let fieldFilter = "populated"; // "populated" | "all" | "diffs"
+    let boxMode = "flagged"; // "off" | "flagged" | "selected" | "all"
+
+    const docRegistry = {};
+
+    function esc(v) {
+      if (v === null || v === undefined) return "null";
+      if (typeof v === "object") return JSON.stringify(v);
+      return String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function escAttr(v) {
+      return esc(v).replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    }
+
+    function toggleTheme() {
+      const r = document.documentElement;
+      r.dataset.theme = r.dataset.theme === "dark" ? "light" : "dark";
+      Object.keys(docRegistry).forEach(updateDocSpotlightDOM);
+    }
+
+    function setPickerMinimized(min) {
+      document.getElementById("pickerShell").classList.toggle("minimized", min);
+    }
+
+    function updateMinimizedSummary() {
+      const names = [
+        ...catalog.filter(c => selectedIds.has(c.id)).map(c => c.id),
+        ...customUploads.map(u => u.file_name),
+      ];
+      const engs = getCheckedEngines();
+      const tenant = document.getElementById("tenantSelect").value;
+      document.getElementById("minSummaryCount").textContent = `${names.length} file${names.length === 1 ? "" : "s"}`;
+      document.getElementById("minSummaryFiles").textContent = names.join(", ");
+      document.getElementById("minSummaryMeta").textContent = `Tenant: ${tenant} · Engines: ${engs.join(" + ")}`;
+    }
+
+    function openFullFile(fileName, fullUrl) {
+      if (!fullUrl) return;
+      document.getElementById("fileModalTitle").textContent = fileName;
+      document.getElementById("fileModalNewTab").href = fullUrl;
+      const body = document.getElementById("fileModalBody");
+      const low = fileName.toLowerCase();
+      if (low.endsWith(".jpg") || low.endsWith(".jpeg") || low.endsWith(".png")) {
+        body.innerHTML = `<img src="${escAttr(fullUrl)}" alt="${escAttr(fileName)}" />`;
+      } else {
+        body.innerHTML = `<iframe src="${escAttr(fullUrl)}" title="${escAttr(fileName)}"></iframe>`;
+      }
+      document.getElementById("fileModal").classList.add("open");
+    }
+
+    function closeFileModal() {
+      document.getElementById("fileModal").classList.remove("open");
+      document.getElementById("fileModalBody").innerHTML = "";
+    }
+
+    window.addEventListener("keydown", e => {
+      if (e.key === "Escape") closeFileModal();
+    });
+
+    function selectAllEngines() {
+      document.querySelectorAll(".eng-chk").forEach(c => { c.checked = true; });
+    }
+
+    function getCheckedEngines() {
+      const list = Array.from(document.querySelectorAll(".eng-chk"))
+        .filter(c => c.checked)
+        .map(c => c.value);
+      if (!list.length) {
+        document.querySelector('.eng-chk[value="cloud"]').checked = true;
+        return ["cloud"];
+      }
+      return list;
+    }
+
+    function pickPreset(ids, tenant) {
+      selectedIds = new Set(ids);
+      document.getElementById("tenantSelect").value = tenant;
+      renderGrid();
+    }
+
+    function toggleCard(id) {
+      if (selectedIds.has(id)) {
+        if (selectedIds.size + customUploads.length > 1) selectedIds.delete(id);
+      } else {
+        selectedIds.add(id);
+      }
+      const chosenTenants = new Set(
+        catalog.filter(c => selectedIds.has(c.id)).map(c => c.tenant_default)
+      );
+      if (chosenTenants.size === 1) {
+        document.getElementById("tenantSelect").value = [...chosenTenants][0];
+      }
+      renderGrid();
+    }
+
+    function removeUpload(id, ev) {
+      ev.stopPropagation();
+      customUploads = customUploads.filter(u => u.id !== id);
+      if (selectedIds.size === 0 && customUploads.length === 0 && catalog.length > 0) {
+        selectedIds.add(catalog[0].id);
+      }
+      renderGrid();
+    }
+
+    function handleNewUpload(ev) {
+      const files = Array.from(ev.target.files || []);
+      if (files.length > 0 && selectedIds.size === 1 && selectedIds.has("D-01") && customUploads.length === 0) {
+        selectedIds.clear();
+      }
+      files.forEach(file => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const dataUrl = String(reader.result);
+          const b64 = dataUrl.split(",")[1] || "";
+          const isImg = file.type.startsWith("image/");
+          customUploads.push({
+            id: "UP-" + Date.now() + Math.random().toString(36).slice(2, 5),
+            file_name: file.name,
+            content_base64: b64,
+            preview: isImg ? dataUrl : null,
+          });
+          renderGrid();
+        };
+        reader.readAsDataURL(file);
+      });
+      ev.target.value = "";
+    }
+
+    function renderGrid() {
+      const grid = document.getElementById("sampleGrid");
+      const sampleHtml = catalog.map(item => {
+        const sel = selectedIds.has(item.id);
+        const previewUrl = `/api/doc-preview?shipment=${encodeURIComponent(item.shipment)}&file=${encodeURIComponent(item.file)}&page=1`;
+        return `
+          <button type="button" class="sample-card ${sel ? "selected" : ""}" onclick="toggleCard('${item.id}')">
+            <div class="thumb-wrap">
+              <span class="check-dot">&#10003;</span>
+              ${item.has_golden ? `<span class="golden-pill">Reference</span>` : ""}
+              <img src="${previewUrl}" alt="${escAttr(item.title)}" loading="lazy" />
+            </div>
+            <div class="card-meta">
+              <div class="card-title">${esc(item.title)}</div>
+              <div class="card-sub">${esc(item.subtitle)}</div>
+            </div>
+          </button>
+        `;
+      }).join("");
+
+      const uploadedHtml = customUploads.map(up => `
+        <div class="sample-card selected" style="cursor:default;">
+          <div class="thumb-wrap">
+            <span class="check-dot">&#10003;</span>
+            <button type="button" onclick="removeUpload('${up.id}', event)" style="position:absolute;top:6px;right:6px;padding:2px 7px;font-size:11px;">&times;</button>
+            ${up.preview
+              ? `<img src="${up.preview}" alt="${escAttr(up.file_name)}" />`
+              : `<span class="mono" style="font-size:12px;color:var(--text-secondary);">${esc(up.file_name)}</span>`}
+          </div>
+          <div class="card-meta">
+            <div class="card-title">${esc(up.file_name)}</div>
+            <div class="card-sub">Custom Upload</div>
+          </div>
+        </div>
+      `).join("");
+
+      const addCardHtml = `
+        <label class="sample-card upload-card">
+          <input type="file" accept=".pdf,.jpg,.jpeg,.png,.xlsx" multiple style="display:none;" onchange="handleNewUpload(event)" />
+          <span style="font-size:22px;color:var(--accent);line-height:1;">+</span>
+          <span style="font-weight:600;font-size:13px;color:var(--accent);">Add Image / File</span>
+          <span style="font-size:11.5px;color:var(--text-muted);">JPG, PNG, PDF, or Excel</span>
+        </label>
+      `;
+
+      grid.innerHTML = sampleHtml + uploadedHtml + addCardHtml;
+      const total = selectedIds.size + customUploads.length;
+      document.getElementById("selectionCount").textContent =
+        `${total} document${total === 1 ? "" : "s"} selected`;
+      updateMinimizedSummary();
+    }
+
+    async function runBackend() {
+      const engines = getCheckedEngines();
+      const btnAuto = document.getElementById("btnAutoStart");
+      const origTxt = btnAuto.textContent;
+      btnAuto.textContent = engines.some(e => e.startsWith("mlx")) ? "Running On-Device MLX..." : "Running...";
+      btnAuto.disabled = true;
+
+      try {
+        const selected_files = catalog
+          .filter(c => selectedIds.has(c.id))
+          .map(c => ({ shipment: c.shipment, file: c.file }));
+
+        const resp = await fetch("/api/execute", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            tenant_id: document.getElementById("tenantSelect").value,
+            apply_corrections: document.getElementById("corrToggle").checked,
+            engines,
+            selected_files,
+            uploaded_files: customUploads.map(u => ({ file_name: u.file_name, content_base64: u.content_base64 })),
+            provider: document.getElementById("providerSelect").value,
+            api_key: document.getElementById("apiKeyInput").value,
+          }),
+        });
+        runResult = await resp.json();
+        activeEngineTab = runResult.primary_engine || engines[0];
+
+        const t = runResult.timings_ms || {};
+        document.getElementById("t-step1").textContent = `${t.step1 ?? 0}ms`;
+        document.getElementById("t-step2").textContent = runResult.halted ? "stopped" : `${t.step2 ?? 0}ms`;
+        document.getElementById("t-step3").textContent = runResult.halted ? "stopped" : `${t.step3 ?? 0}ms`;
+        document.getElementById("t-step4").textContent = runResult.halted ? "stopped" : `${t.step4 ?? 0}ms`;
+        document.getElementById("t-step5").textContent = runResult.halted ? "stopped" : `${t.step5 ?? 0}ms`;
+
+        [1, 2, 3, 4].forEach(idx => {
+          document.getElementById(`tab-${idx}`).disabled = Boolean(runResult.halted);
+        });
+
+        updateMinimizedSummary();
+        setPickerMinimized(true);
+        document.getElementById("executionSection").classList.add("visible");
+      } finally {
+        btnAuto.textContent = origTxt;
+        btnAuto.disabled = false;
+      }
+    }
+
+    async function startStepByStep() {
+      if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
+      await runBackend();
+      goToStep(0);
+    }
+
+    async function autoRun() {
+      if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
+      await runBackend();
+      goToStep(0);
+      if (runResult.halted) return;
+      let s = 0;
+      autoTimer = setInterval(() => {
+        s += 1;
+        if (s > 4) {
+          clearInterval(autoTimer);
+          autoTimer = null;
+          return;
+        }
+        goToStep(s);
+      }, 550);
+    }
+
+    function moveStep(delta) {
+      if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
+      const maxStep = runResult?.halted ? 0 : 4;
+      goToStep(Math.max(0, Math.min(maxStep, activeStep + delta)));
+    }
+
+    function goToStep(idx) {
+      if (runResult?.halted && idx > 0) return;
+      activeStep = idx;
+      document.querySelectorAll(".step-tab").forEach((b, i) => {
+        b.classList.toggle("active", i === idx);
+        b.classList.toggle("done", !runResult?.halted && i < idx);
+      });
+      document.getElementById("btnPrev").disabled = idx === 0;
+      document.getElementById("btnNext").disabled = Boolean(runResult?.halted);
+      document.getElementById("btnNext").textContent = idx === 4 ? "Done ✓" : "Next Stage →";
+      renderStagePanel();
+    }
+
+    function setEngineTab(engId) {
+      activeEngineTab = engId;
+      renderStagePanel();
+    }
+
+    function setExtractView(mode) {
+      extractViewMode = mode;
+      renderStagePanel();
+    }
+
+    function setEvalView(mode) {
+      evalViewMode = mode;
+      renderStagePanel();
+    }
+
+    function setFieldFilter(f) {
+      fieldFilter = f;
+      renderStagePanel();
+    }
+
+    function setBoxMode(m) {
+      boxMode = m;
+      document.querySelectorAll("[data-boxmode-btn]").forEach(btn => {
+        btn.classList.toggle("btn-primary", btn.dataset.boxmodeBtn === m);
+      });
+      Object.keys(docRegistry).forEach(k => {
+        const st = docRegistry[k];
+        if (m === "selected" && !st.hoveredField && !st.pinnedField) {
+          st.fallbackField = pickDefaultField(st.evMap, st.flaggedSet);
+          if (st.fallbackField && st.evMap[st.fallbackField]?.page) {
+            st.activePage = st.evMap[st.fallbackField].page;
+          }
+        }
+        updateDocSpotlightDOM(k);
+      });
+    }
+
+    /* === Interactive Bounding-Box & Sheet!Cell Spotlight Engine === */
+    function pickDefaultField(evMap, flaggedSet) {
+      if (!evMap) return null;
+      if (flaggedSet && flaggedSet.size > 0) {
+        for (const f of flaggedSet) {
+          if (evMap[f]) return f;
+        }
+      }
+      const priority = ["total_amount", "document_number", "net_weight", "goods[0].total_price"];
+      for (const k of priority) {
+        if (evMap[k]) return k;
+      }
+      const keys = Object.keys(evMap);
+      return keys.length ? keys[0] : null;
+    }
+
+    function registerGroundedDoc(docKey, file, pages, pageUrls, grounding, flaggedFields, flagReasons, fullFileUrl) {
+      const evMap = grounding?.field_evidence || {};
+      const flaggedSet = new Set(flaggedFields || []);
+      const reasonsMap = flagReasons || {};
+      const allPages = Object.keys(pageUrls || {}).map(Number).sort((a, b) => a - b);
+      const initialPage = (pages && pages.length ? pages[0] : (allPages[0] || 1));
+      const defField = pickDefaultField(evMap, flaggedSet);
+      const defPage = (flaggedSet.size > 0 && defField && evMap[defField]?.page)
+        ? evMap[defField].page
+        : initialPage;
+      docRegistry[docKey] = {
+        docKey,
+        file,
+        isXlsx: (file || "").toLowerCase().endsWith(".xlsx"),
+        allPages: allPages.length ? allPages : [1],
+        pageUrls: pageUrls || {},
+        evMap,
+        flaggedSet,
+        reasonsMap,
+        activePage: defPage,
+        hoveredField: null,
+        pinnedField: null,
+        fallbackField: defField,
+        fullFileUrl: fullFileUrl || "",
+      };
+    }
+
+    function switchDocPage(docKey, pageNum) {
+      const st = docRegistry[docKey];
+      if (!st) return;
+      st.activePage = Number(pageNum);
+      updateDocSpotlightDOM(docKey);
+    }
+
+    function hoverField(docKey, fieldPath) {
+      const st = docRegistry[docKey];
+      if (!st || st.pinnedField) return;
+      if (!st.evMap[fieldPath]) return;
+      st.hoveredField = fieldPath;
+      if (st.evMap[fieldPath].page) st.activePage = st.evMap[fieldPath].page;
+      updateDocSpotlightDOM(docKey);
+    }
+
+    function leaveField(docKey) {
+      const st = docRegistry[docKey];
+      if (!st || st.pinnedField) return;
+      st.hoveredField = null;
+      updateDocSpotlightDOM(docKey);
+    }
+
+    function pinField(docKey, fieldPath) {
+      const st = docRegistry[docKey];
+      if (!st || !st.evMap[fieldPath]) return;
+      if (st.pinnedField === fieldPath) {
+        st.pinnedField = null;
+      } else {
+        st.pinnedField = fieldPath;
+        st.hoveredField = null;
+        if (st.evMap[fieldPath].page) st.activePage = st.evMap[fieldPath].page;
+      }
+      updateDocSpotlightDOM(docKey);
+      const row = document.querySelector(`[data-row-doc="${CSS.escape(docKey)}"][data-row-field="${CSS.escape(fieldPath)}"]`);
+      if (row) row.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
+
+    function renderGroundedDocPaneHTML(docKey) {
+      const st = docRegistry[docKey];
+      if (!st) return "";
+      const pageBtns = st.allPages.length > 1
+        ? `<div style="display:flex;gap:4px;">` + st.allPages.map(p =>
+            `<button type="button" class="btn-xs mono" data-page-btn="${escAttr(docKey)}:${p}" onclick="switchDocPage('${escAttr(docKey)}', ${p})">p.${p}</button>`
+          ).join("") + `</div>`
+        : `<span class="mono" style="font-size:11px;color:var(--text-muted);">Page ${st.activePage}</span>`;
+
+      const imgSrc = st.pageUrls[String(st.activePage)] || st.pageUrls["1"] || "";
+
+      return `
+        <div class="doc-pane">
+          <div class="doc-pane-bar">
+            ${pageBtns}
+            <span class="mono" style="font-size:11px;color:var(--text-secondary);" data-readout="${escAttr(docKey)}"></span>
+          </div>
+          <div class="doc-canvas-wrap">
+            <div class="bbox-stage">
+              <img data-img="${escAttr(docKey)}" src="${escAttr(imgSrc)}" alt="${escAttr(st.file)}" />
+              ${!st.isXlsx ? `<svg data-svg="${escAttr(docKey)}" viewBox="0 0 1000 1000" preserveAspectRatio="none"></svg>` : ""}
+            </div>
+            <div class="xlsx-cell-card" data-reason-card="${escAttr(docKey)}" style="display:none;border-color:var(--warn);background:var(--warn-tint);"></div>
+            ${st.isXlsx ? `<div class="xlsx-cell-card" data-xlsx-card="${escAttr(docKey)}"></div>` : ""}
+          </div>
+        </div>
+      `;
+    }
+
+    function updateDocSpotlightDOM(docKey) {
+      const st = docRegistry[docKey];
+      if (!st) return;
+
+      st.allPages.forEach(p => {
+        const btn = document.querySelector(`[data-page-btn="${CSS.escape(docKey + ':' + p)}"]`);
+        if (btn) btn.classList.toggle("btn-primary", p === st.activePage);
+      });
+
+      const imgEl = document.querySelector(`[data-img="${CSS.escape(docKey)}"]`);
+      const targetSrc = st.pageUrls[String(st.activePage)] || st.pageUrls["1"] || "";
+      if (imgEl && targetSrc && imgEl.getAttribute("src") !== targetSrc) {
+        imgEl.setAttribute("src", targetSrc);
+      }
+
+      const activeFocus = st.pinnedField || st.hoveredField || (boxMode === "selected" ? st.fallbackField : null);
+      document.querySelectorAll(`[data-row-doc="${CSS.escape(docKey)}"]`).forEach(el => {
+        el.classList.toggle("active-grounded-row", Boolean(activeFocus) && el.dataset.rowField === activeFocus);
+      });
+
+      const ev = activeFocus ? st.evMap[activeFocus] : null;
+      const readoutEl = document.querySelector(`[data-readout="${CSS.escape(docKey)}"]`);
+      if (readoutEl) {
+        if (boxMode === "off") {
+          readoutEl.textContent = "Raw view (boxes off), switch overlay mode above to compare";
+        } else if (ev) {
+          const pinBadge = st.pinnedField ? " [pinned]" : "";
+          const infBadge = ev.is_inferred ? " (inferred)" : "";
+          if (ev.cell) {
+            readoutEl.textContent = `${activeFocus} → ${ev.cell}${infBadge}${pinBadge}`;
+          } else if (ev.bbox) {
+            readoutEl.textContent = `${activeFocus} → p.${ev.page} [${ev.bbox.x.toFixed(2)}, ${ev.bbox.y.toFixed(2)}]${infBadge}${pinBadge}`;
+          }
+        } else if (boxMode === "flagged") {
+          const cnt = [...st.flaggedSet].filter(f => st.evMap[f]?.page === st.activePage || st.isXlsx).length;
+          readoutEl.textContent = cnt > 0
+            ? `${cnt} flagged region(s) highlighted · hover any row to spotlight`
+            : "0 uncertain regions on page (Auto-Cleared ✓) · hover any row to spotlight";
+        } else {
+          readoutEl.textContent = "Hover or click any field row to spotlight source";
+        }
+      }
+
+      const reasonEl = document.querySelector(`[data-reason-card="${CSS.escape(docKey)}"]`);
+      if (reasonEl) {
+        const focusForReason = activeFocus || (boxMode === "flagged" ? [...st.flaggedSet].find(f => st.evMap[f]?.page === st.activePage || st.isXlsx) : null);
+        const whyTxt = focusForReason ? st.reasonsMap[focusForReason] : null;
+        if (boxMode !== "off" && whyTxt) {
+          reasonEl.style.display = "block";
+          reasonEl.innerHTML = `<span class="mono" style="font-weight:700;color:var(--warn);">${esc(focusForReason)}:</span> <span style="color:var(--text);">${esc(whyTxt)}</span>`;
+        } else {
+          reasonEl.style.display = "none";
+          reasonEl.innerHTML = "";
+        }
+      }
+
+      if (st.isXlsx) {
+        const xcard = document.querySelector(`[data-xlsx-card="${CSS.escape(docKey)}"]`);
+        if (!xcard) return;
+        const xTarget = activeFocus || ([...st.flaggedSet][0]) || st.fallbackField;
+        const xEv = xTarget ? st.evMap[xTarget] : null;
+        if (boxMode === "off") {
+          xcard.innerHTML = `<span style="color:var(--text-muted);">Raw view, switch overlay mode or click Open Grid to inspect cells.</span>`;
+        } else if (xEv && xEv.cell) {
+          const isWarn = st.flaggedSet.has(xTarget);
+          xcard.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <span class="mono" style="font-weight:700;color:${isWarn ? 'var(--warn)' : 'var(--accent)'};">${esc(xEv.cell)}${isWarn ? " ⚠ Flagged" : ""}</span>
+              <button type="button" class="btn-xs" onclick="openFullFile('${escAttr(st.file)}','${escAttr(st.fullFileUrl)}')">Open Grid &nearr;</button>
+            </div>
+            <div class="mono" style="margin-top:4px;color:var(--text-secondary);font-size:11.5px;">
+              Field: <strong>${esc(xTarget)}</strong> &nbsp;·&nbsp; Cell value: "${esc(xEv.matched_text || "")}"
+            </div>
+          `;
+        } else {
+          xcard.innerHTML = `<span style="color:var(--text-muted);">Hover a field row to inspect its exact Worksheet!Cell coordinate.</span>`;
+        }
+        return;
+      }
+
+      const svgEl = document.querySelector(`[data-svg="${CSS.escape(docKey)}"]`);
+      if (!svgEl) return;
+
+      if (boxMode === "off") {
+        svgEl.innerHTML = "";
+        return;
+      }
+
+      const pad = 6;
+      const parts = [];
+
+      if (activeFocus && ev && ev.bbox && ev.page === st.activePage && (boxMode === "selected" || boxMode === "flagged")) {
+        const x = Math.max(0, ev.bbox.x * 1000 - pad);
+        const y = Math.max(0, ev.bbox.y * 1000 - pad);
+        const w = Math.min(1000 - x, ev.bbox.w * 1000 + pad * 2);
+        const h = Math.min(1000 - y, ev.bbox.h * 1000 + pad * 2);
+        const isWarn = st.flaggedSet.has(activeFocus);
+        const stroke = isWarn ? "var(--spotlight-warn)" : "var(--spotlight-stroke)";
+        const maskId = "spot-" + docKey.replace(/[^a-zA-Z0-9]/g, "_");
+        parts.push(`
+          <defs>
+            <mask id="${maskId}">
+              <rect x="0" y="0" width="1000" height="1000" fill="white" />
+              <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="5" fill="black" />
+            </mask>
+          </defs>
+          <rect x="0" y="0" width="1000" height="1000" fill="rgba(15, 23, 42, 0.16)" mask="url(#${maskId})" style="pointer-events:none;" />
+          <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="5"
+                fill="rgba(255, 255, 255, 0.04)" stroke="${stroke}" stroke-width="2.6" vector-effect="non-scaling-stroke" />
+        `);
+      } else if (boxMode === "flagged") {
+        st.flaggedSet.forEach(fpath => {
+          const item = st.evMap[fpath];
+          if (!item || !item.bbox || item.page !== st.activePage) return;
+          const x = Math.max(0, item.bbox.x * 1000 - pad);
+          const y = Math.max(0, item.bbox.y * 1000 - pad);
+          const w = Math.min(1000 - x, item.bbox.w * 1000 + pad * 2);
+          const h = Math.min(1000 - y, item.bbox.h * 1000 + pad * 2);
+          parts.push(
+            `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="5" ` +
+            `fill="var(--spotlight-warn-fill)" stroke="var(--spotlight-warn)" stroke-width="2.4" vector-effect="non-scaling-stroke" ` +
+            `style="cursor:pointer;" onclick="pinField('${escAttr(docKey)}', '${escAttr(fpath)}')">` +
+            `<title>Flagged for review: ${esc(fpath)}</title></rect>`
+          );
+        });
+      } else if (boxMode === "all") {
+        Object.entries(st.evMap).forEach(([fpath, item]) => {
+          if (!item.bbox || item.page !== st.activePage) return;
+          const x = Math.max(0, item.bbox.x * 1000 - pad);
+          const y = Math.max(0, item.bbox.y * 1000 - pad);
+          const w = Math.min(1000 - x, item.bbox.w * 1000 + pad * 2);
+          const h = Math.min(1000 - y, item.bbox.h * 1000 + pad * 2);
+          const isCur = fpath === activeFocus;
+          const isWarn = st.flaggedSet.has(fpath);
+          const stroke = isWarn ? "var(--spotlight-warn)" : (isCur ? "var(--spotlight-stroke)" : "rgba(13, 148, 136, 0.45)");
+          const fill = isCur ? "var(--spotlight-fill)" : (isWarn ? "var(--spotlight-warn-fill)" : "rgba(13, 148, 136, 0.05)");
+          const sw = (isCur || isWarn) ? "2.4" : "1.2";
+          parts.push(
+            `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="4" ` +
+            `fill="${fill}" stroke="${stroke}" stroke-width="${sw}" vector-effect="non-scaling-stroke" ` +
+            `style="cursor:pointer;" onclick="pinField('${escAttr(docKey)}', '${escAttr(fpath)}')">` +
+            `<title>${esc(fpath)}: "${esc(item.matched_text || "")}"</title></rect>`
+          );
+        });
+      }
+
+      svgEl.innerHTML = parts.join("");
+    }
+
+    function renderBoxModeControls() {
+      return `
+        <div style="display:inline-flex;gap:4px;align-items:center;flex-wrap:wrap;">
+          <span style="font-size:11.5px;color:var(--text-muted);margin-right:2px;">Overlay:</span>
+          <button type="button" class="btn-sm ${boxMode === 'off' ? 'btn-primary' : ''}" data-boxmode-btn="off" onclick="setBoxMode('off')">Raw (Off)</button>
+          <button type="button" class="btn-sm ${boxMode === 'flagged' ? 'btn-primary' : ''}" data-boxmode-btn="flagged" onclick="setBoxMode('flagged')">Flagged Only</button>
+          <button type="button" class="btn-sm ${boxMode === 'selected' ? 'btn-primary' : ''}" data-boxmode-btn="selected" onclick="setBoxMode('selected')">Spotlight</button>
+          <button type="button" class="btn-sm ${boxMode === 'all' ? 'btn-primary' : ''}" data-boxmode-btn="all" onclick="setBoxMode('all')">All Boxes</button>
+        </div>
+      `;
+    }
+
+    function renderProvenanceBadge(ev, isFlagged, flagReason) {
+      if (!ev) return `<span style="color:var(--text-muted);font-size:11px;">-</span>`;
+      const tip = flagReason
+        ? `Why flagged: ${flagReason}`
+        : `Matched source: "${ev.matched_text || ""}"`;
+      if (ev.cell) {
+        return `<span class="badge ${isFlagged ? 'badge-warn' : 'badge-accent'} mono" style="font-size:10.5px;" title="${escAttr(tip)}">${esc(ev.cell)}${isFlagged ? " ⚠" : ""}</span>`;
+      }
+      if (ev.is_inferred) {
+        return `<span class="badge badge-neutral mono" style="font-size:10.5px;" title='Inferred from "${escAttr(ev.matched_text || "")}"'>p.${ev.page} · inferred</span>`;
+      }
+      if (isFlagged) {
+        return `<span class="badge badge-warn mono" style="font-size:10.5px;" title="${escAttr(tip)}">p.${ev.page} · review ⚠</span>`;
+      }
+      return `<span class="badge badge-ok mono" style="font-size:10.5px;" title="${escAttr(tip)}">p.${ev.page} · verified ✓</span>`;
+    }
+
+    function renderTriageBadge(lane, flCount) {
+      if (lane === "conflict_hold") {
+        return `<span class="badge badge-err mono">Conflict Hold (${flCount})</span>`;
+      }
+      if (lane === "targeted_review" || flCount > 0) {
+        return `<span class="badge badge-warn mono">Targeted Review (${flCount})</span>`;
+      }
+      return `<span class="badge badge-ok mono">Auto-Cleared ✓</span>`;
+    }
+
+    function renderEngineTabs() {
+      const engs = runResult?.engines || [];
+      if (engs.length <= 1) return "";
+      if (!engs.includes(activeEngineTab)) activeEngineTab = engs[0];
+      return `
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          ${engs.map(e => {
+            const r = runResult.engine_runs[e];
+            return `
+              <button type="button" class="btn-sm ${activeEngineTab === e ? 'btn-primary' : ''}"
+                onclick="setEngineTab('${e}')">
+                ${esc(r.engine_label)} (${r.extract_ms}ms)
+              </button>
+            `;
+          }).join("")}
+        </div>
+      `;
+    }
+
+    function renderCodeFooter(stepKey) {
+      const sn = snippets[stepKey];
+      if (!sn) return "";
+      return `
+        <details class="code-expander">
+          <summary>&lt;/&gt; View Python code for this stage (${esc(sn.path)}:${sn.start}-${sn.end})</summary>
+          <div class="compare-card" style="margin-top:10px;">
+            <div class="compare-head">
+              <span class="mono" style="font-size:12px;font-weight:600;">${esc(sn.title)}</span>
+              <a href="${escAttr(sn.cursor_url)}" style="text-decoration:none;">
+                <button type="button" class="btn-sm">Open in Cursor &nearr;</button>
+              </a>
+            </div>
+            <pre class="mono">${esc(sn.code)}</pre>
+          </div>
+        </details>
+      `;
+    }
+
+    function renderEvidenceDuelStrip(sources, isErr) {
+      if (!sources || !sources.length) return "";
+      const stroke = isErr ? "#dc2626" : "var(--spotlight-stroke)";
+      return `
+        <div class="evidence-strip">
+          ${sources.map((src, sIdx) => {
+            let visualHtml = "";
+            if (src.cell) {
+              visualHtml = `
+                <div class="xlsx-cell-card" style="margin-top:0;">
+                  <div class="mono" style="font-weight:700;color:${isErr ? 'var(--err)' : 'var(--accent)'};">${esc(src.cell)}</div>
+                  <div class="mono" style="font-size:11.5px;color:var(--text-secondary);margin-top:3px;">
+                    Stated: <strong>${esc(src.stated_value)}</strong>
+                    ${src.matched_text ? ` · Cell raw: "${esc(src.matched_text)}"` : ""}
+                  </div>
+                </div>
+              `;
+            } else if (src.preview_url && src.bbox) {
+              const pad = 8;
+              const x = Math.max(0, src.bbox.x * 1000 - pad);
+              const y = Math.max(0, src.bbox.y * 1000 - pad);
+              const w = Math.min(1000 - x, src.bbox.w * 1000 + pad * 2);
+              const h = Math.min(1000 - y, src.bbox.h * 1000 + pad * 2);
+              const mId = `duel_${sIdx}_${Math.random().toString(36).slice(2, 7)}`;
+              visualHtml = `
+                <div class="bbox-stage">
+                  <img src="${escAttr(src.preview_url)}" alt="${escAttr(src.file)}" />
+                  <svg viewBox="0 0 1000 1000" preserveAspectRatio="none">
+                    <defs>
+                      <mask id="${mId}">
+                        <rect x="0" y="0" width="1000" height="1000" fill="white" />
+                        <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="5" fill="black" />
+                      </mask>
+                    </defs>
+                    <rect x="0" y="0" width="1000" height="1000" fill="rgba(15, 23, 42, 0.18)" mask="url(#${mId})" />
+                    <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="5"
+                          fill="none" stroke="${stroke}" stroke-width="2.6" vector-effect="non-scaling-stroke" />
+                  </svg>
+                </div>
+              `;
+            } else if (src.preview_url) {
+              visualHtml = `<div class="bbox-stage"><img src="${escAttr(src.preview_url)}" alt="${escAttr(src.file)}" /></div>`;
+            }
+
+            return `
+              <div class="evidence-tile">
+                <div class="evidence-tile-head">
+                  <div>
+                    <strong class="mono">${esc((src.file || "").split("_")[0])}</strong>
+                    <span class="mono" style="color:var(--text-muted);margin-left:5px;">p.${src.page ?? 1}</span>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:6px;">
+                    <span class="badge ${isErr ? 'badge-err' : 'badge-neutral'} mono">${esc(src.stated_value)}</span>
+                    ${src.full_file_url ? `<button type="button" class="btn-xs" onclick="openFullFile('${escAttr(src.file)}','${escAttr(src.full_file_url)}')">Open &nearr;</button>` : ""}
+                  </div>
+                </div>
+                <div class="evidence-tile-body">
+                  ${visualHtml}
+                </div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `;
+    }
+
+    function renderStagePanel() {
+      const panel = document.getElementById("stagePanel");
+      if (!runResult) return;
+      Object.keys(docRegistry).forEach(k => delete docRegistry[k]);
+
+      /* === STAGE 01: VALIDATE GATE (7-SIGNAL DOCUMENT INSPECTION) === */
+      if (activeStep === 0) {
+        const haltBanner = runResult.halted ? `
+          <div style="padding:14px 16px;border-radius:8px;background:var(--err-tint);border:1px solid var(--err);color:var(--err);">
+            <div style="font-weight:700;font-size:14px;">Pipeline Halted at Stage 01, Non-Document Rejected</div>
+            <div style="font-size:12.5px;margin-top:4px;">${esc(runResult.halt_reason)}</div>
+          </div>
+        ` : "";
+
+        const cards = runResult.step1_intake.map(c => {
+          const rep = c.validation_report || { readable_chars: 0, min_chars_required: 35, signals_matched: 0, min_signals_required: 2, signals: [] };
+          const kinds = c.pages.map(p => `Page ${p.index}: ${p.kind.split(" [")[0]}`).join(" · ");
+          const sigHtml = (rep.signals || []).map(sig => `
+            <div class="signal-pill ${sig.matched ? 'hit' : ''}">
+              <div style="display:flex;justify-content:space-between;align-items:center;font-weight:600;">
+                <span>${esc(sig.name)}</span>
+                <span class="mono" style="color:${sig.matched ? 'var(--ok)' : 'var(--text-muted)'};">${sig.matched ? "✓ Match" : "-"}</span>
+              </div>
+              <div class="mono" style="font-size:10.5px;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                ${sig.matched && sig.sample ? `"${esc(sig.sample)}"` : "not present"}
+              </div>
+            </div>
+          `).join("");
+
+          return `
+            <div class="compare-card">
+              <div class="compare-head">
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <strong class="mono">${esc(c.file)}</strong>
+                  <span class="badge ${c.is_valid ? 'badge-ok' : 'badge-err'}">
+                    ${c.is_valid ? `Passed Gate (${rep.signals_matched}/7 signals) ✓` : `Rejected (${rep.signals_matched}/7 signals) ×`}
+                  </span>
+                  <span class="badge badge-neutral mono">Chars: ${rep.readable_chars.toLocaleString()} (min ${rep.min_chars_required})</span>
+                </div>
+                <button type="button" class="btn-sm" onclick="openFullFile('${escAttr(c.file)}','${escAttr(c.full_file_url)}')">
+                  View Full File &nearr;
+                </button>
+              </div>
+              <div style="display:grid;grid-template-columns:145px 1fr;gap:16px;padding:14px 16px;align-items:start;">
+                <div style="height:112px;display:flex;align-items:center;justify-content:center;background:var(--surface-subtle);border:1px solid var(--border);border-radius:6px;overflow:hidden;padding:4px;cursor:pointer;"
+                     onclick="openFullFile('${escAttr(c.file)}','${escAttr(c.full_file_url)}')">
+                  ${c.preview_url ? `<img src="${escAttr(c.preview_url)}" style="max-width:100%;max-height:100%;object-fit:contain;" />` : ""}
+                </div>
+                <div>
+                  <div style="font-size:12.5px;color:var(--text-secondary);">
+                    Requires <strong>&ge; ${rep.min_chars_required} readable characters</strong> and <strong>&ge; ${rep.min_signals_required} of 7 trade-document signals</strong> (${esc(kinds)} · <span class="mono">sha256:${esc(c.sha256)}</span>).
+                  </div>
+                  <div class="signal-grid">${sigHtml}</div>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        panel.innerHTML = `
+          <div class="panel-top">
+            <div>
+              <div style="font-weight:600;font-size:15px;">Stage 01 · Document Validity Gate &amp; Structural Classification</div>
+              <div class="code-contract-bar mono">Path &rarr; citebase.intake.inspect_intake_document() &rarr; IntakeValidationReport</div>
+            </div>
+            <span class="badge ${runResult.halted ? 'badge-err' : 'badge-ok'}">
+              ${runResult.halted ? "Halted at Stage 01" : `${runResult.step1_intake.filter(x => x.is_valid).length} valid document(s)`}
+            </span>
+          </div>
+          ${haltBanner}
+          ${cards}
+          ${renderCodeFooter("step1")}
+        `;
+        return;
+      }
+
+      /* === STAGE 02: PRE-PROCESS (BEFORE vs AFTER SCAN RESTORATION & EXCEL FORMULA AUDIT) === */
+      if (activeStep === 1) {
+        const intakeByFile = {};
+        (runResult.step1_intake || []).forEach(x => { intakeByFile[x.file] = x; });
+
+        const cards = (runResult.step2_preprocess || []).map(item => {
+          const intakeMeta = intakeByFile[item.file] || { skipped_sheets: [], sheet_discrepancies: [] };
+
+          if (item.extension === ".xlsx") {
+            const diffs = (intakeMeta.sheet_discrepancies || []).map(d => `
+              <div style="padding:8px 11px;border-radius:6px;background:var(--err-tint);border:1px solid var(--err);color:var(--err);font-size:12px;" class="mono">
+                Formula/Sheet Conflict: <strong>${esc(d.primary_sheet)}!${esc(d.primary_cell)} = ${d.primary_value}</strong> &ne; <strong>${esc(d.secondary_sheet)}!${esc(d.secondary_cell)} = ${d.secondary_value} ${esc(d.unit || "")}</strong>
+              </div>
+            `).join("");
+
+            return `
+              <div class="compare-card">
+                <div class="compare-head">
+                  <div>
+                    <strong class="mono">${esc(item.file)}</strong>
+                    <span class="badge badge-accent mono" style="margin-left:8px;">Multi-Sheet Workbook Pre-Parse</span>
+                  </div>
+                  <button type="button" class="btn-sm" onclick="openFullFile('${escAttr(item.file)}','${escAttr(item.full_file_url)}')">Inspect Full Grid &nearr;</button>
+                </div>
+                <div style="padding:14px 16px;display:flex;flex-direction:column;gap:8px;">
+                  <div style="font-size:12.5px;color:var(--text-secondary);">
+                    Parsed dual workbooks (<span class="mono">data_only=True</span> cached values + <span class="mono">data_only=False</span> live formulas):
+                    <strong>${item.pages.map(p => `Sheet ${p.index}: ${p.sheet}`).join(" · ")}</strong>
+                    ${intakeMeta.skipped_sheets?.length ? ` · Skipped empty: <span class="mono">${esc(JSON.stringify(intakeMeta.skipped_sheets))}</span>` : ""}
+                  </div>
+                  ${diffs}
+                </div>
+              </div>
+            `;
+          }
+
+          const pagesHtml = item.pages.map(p => {
+            const r = p.report || {};
+            if (!r.applied) {
+              return `
+                <div style="padding:14px 16px;border-top:1px solid var(--border);display:grid;grid-template-columns:150px 1fr;gap:16px;align-items:center;">
+                  <div style="height:110px;display:flex;align-items:center;justify-content:center;background:var(--surface-subtle);border:1px solid var(--border);border-radius:6px;padding:4px;">
+                    <img src="${escAttr(p.enhanced_preview_url)}" style="max-width:100%;max-height:100%;object-fit:contain;" />
+                  </div>
+                  <div>
+                    <span class="badge badge-ok mono">Fast-Path Bypass ✓ (Page ${p.index} · ${esc(p.kind)})</span>
+                    <div style="font-size:12.5px;color:var(--text-secondary);margin-top:6px;">
+                      ${esc(r.bypass_reason || "Born-digital vector PDF, zero raster warping or deskew overhead required.")}
+                    </div>
+                  </div>
+                </div>
+              `;
+            }
+
+            return `
+              <div style="padding:10px 14px;border-top:1px solid var(--border);background:var(--surface);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+                <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                  <strong class="mono" style="font-size:12px;">Page ${p.index} (${esc(p.kind)})</strong>
+                  ${(r.operations || []).map(op => `<span class="badge badge-accent mono">${esc(op)}</span>`).join("")}
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;" class="mono">
+                  <span class="badge badge-neutral">Skew: ${r.raw_skew_deg > 0 ? "+" : ""}${r.raw_skew_deg}&deg; &rarr; ${r.post_skew_deg}&deg;</span>
+                  <span class="badge badge-neutral">Contrast &sigma;: ${r.raw_contrast_std} &rarr; ${r.post_contrast_std}</span>
+                  <span class="badge badge-neutral">Sharpness: ${r.raw_sharpness_lap} &rarr; ${r.post_sharpness_lap}</span>
+                </div>
+              </div>
+              <div class="before-after-grid">
+                <div class="ba-col">
+                  <div class="ba-head">
+                    <span>Raw Input (Before Pre-Processing)</span>
+                    <span class="mono" style="color:var(--text-muted);">skew ${r.raw_skew_deg}&deg; · lap ${r.raw_sharpness_lap}</span>
+                  </div>
+                  <div class="ba-img-wrap">
+                    <img src="${escAttr(p.raw_preview_url)}" alt="Raw ${escAttr(item.file)} p.${p.index}" />
+                  </div>
+                </div>
+                <div class="ba-col">
+                  <div class="ba-head">
+                    <span style="color:var(--ok);">Enhanced Output (Deskewed + Restored)</span>
+                    <span class="mono" style="color:var(--ok);">skew ${r.post_skew_deg}&deg; · lap ${r.post_sharpness_lap}</span>
+                  </div>
+                  <div class="ba-img-wrap">
+                    <img src="${escAttr(p.enhanced_preview_url)}" alt="Enhanced ${escAttr(item.file)} p.${p.index}" />
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join("");
+
+          return `
+            <div class="compare-card">
+              <div class="compare-head">
+                <strong class="mono">${esc(item.file)}</strong>
+                <button type="button" class="btn-sm" onclick="openFullFile('${escAttr(item.file)}','${escAttr(item.full_file_url)}')">View Full File &nearr;</button>
+              </div>
+              ${pagesHtml}
+            </div>
+          `;
+        }).join("");
+
+        panel.innerHTML = `
+          <div class="panel-top">
+            <div>
+              <div style="font-weight:600;font-size:15px;">Stage 02 · Adaptive Scan Pre-Processing &amp; Workbook Formula Audit</div>
+              <div class="code-contract-bar mono">Raw Page &rarr; citebase.preprocess.preprocess_page_image() &rarr; Restored PNG + PagePreprocessReport</div>
+            </div>
+            <span class="badge badge-accent mono">${(runResult.step2_preprocess || []).length} file(s) prepared</span>
+          </div>
+          ${cards}
+          ${renderCodeFooter("step2")}
+        `;
+        return;
+      }
+
+      /* === STAGE 03: UNIFIED EXTRACT & GROUND === */
+      if (activeStep === 2) {
+        const curRun = runResult.engine_runs[activeEngineTab] || runResult.engine_runs[runResult.primary_engine];
+        const docsHtml = curRun.comparisons.map((c, docIdx) => {
+          const docKey = `s3_${docIdx}_${c.file}`;
+          registerGroundedDoc(docKey, c.file, c.pages, c.page_urls, c.grounding, c.flagged_fields, c.flag_reasons, c.full_file_url);
+
+          const rowsToRender = c.field_rows.filter(r => {
+            if (fieldFilter === "populated") {
+              return r.produced !== null && r.produced !== undefined && JSON.stringify(r.produced) !== "[]";
+            }
+            return true;
+          });
+
+          let rightPaneHtml = "";
+          if (extractViewMode === "table") {
+            rightPaneHtml = `
+              <div style="max-height:560px;overflow-y:auto;">
+                <table class="diff-table">
+                  <thead>
+                    <tr><th>Field</th><th>Extracted Value (${esc(curRun.engine_label)})</th><th>Source Provenance</th></tr>
+                  </thead>
+                  <tbody>
+                    ${rowsToRender.map(r => {
+                      const hasEv = Boolean(r.evidence);
+                      const isFl = Boolean(r.is_flagged);
+                      return `
+                        <tr class="${hasEv ? 'groundable-row' : ''} ${isFl ? 'flagged-row' : ''}"
+                            data-row-doc="${escAttr(docKey)}" data-row-field="${escAttr(r.field)}"
+                            ${hasEv ? `onmouseenter="hoverField('${escAttr(docKey)}','${escAttr(r.field)}')" onmouseleave="leaveField('${escAttr(docKey)}')" onclick="pinField('${escAttr(docKey)}','${escAttr(r.field)}')"` : ""}>
+                          <td class="mono" style="font-weight:500;">${esc(r.field)}</td>
+                          <td class="mono">${esc(r.produced)}</td>
+                          <td>${renderProvenanceBadge(r.evidence, isFl, r.flag_reason)}</td>
+                        </tr>
+                      `;
+                    }).join("")}
+                  </tbody>
+                </table>
+              </div>
+            `;
+          } else {
+            rightPaneHtml = `
+              <div class="side-by-side">
+                <div class="side-col">
+                  <div class="side-col-title">DocumentExtraction JSON</div>
+                  <pre class="mono">${esc(JSON.stringify(c.produced_json || {}, null, 2))}</pre>
+                </div>
+                <div class="side-col">
+                  <div class="side-col-title">Sidecar Grounding (.grounding.json)</div>
+                  <pre class="mono">${esc(JSON.stringify(c.grounding || {}, null, 2))}</pre>
+                </div>
+              </div>
+            `;
+          }
+
+          const gCov = Math.round(((c.grounding?.grounding_coverage) ?? 0) * 100);
+          const flCount = (c.flagged_fields || []).length;
+
+          return `
+            <div class="compare-card">
+              <div class="compare-head">
+                <div>
+                  <strong style="text-transform:capitalize;">${esc(c.document_type.replace(/_/g, " "))}</strong>
+                  <span class="mono" style="color:var(--text-muted);margin-left:8px;">${esc(c.file)} (pages ${c.pages.join(",")})</span>
+                </div>
+                <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                  ${renderTriageBadge(c.triage_lane, flCount)}
+                  <span class="badge badge-accent mono">${c.grounding?.grounded_fields ?? 0}/${c.grounding?.populated_fields ?? 0} grounded (${gCov}%)</span>
+                  <button type="button" class="btn-sm" onclick="openFullFile('${escAttr(c.file)}','${escAttr(c.full_file_url)}')">View Full File &nearr;</button>
+                </div>
+              </div>
+              ${extractViewMode === "table"
+                ? `<div class="doc-output-split">${renderGroundedDocPaneHTML(docKey)}${rightPaneHtml}</div>`
+                : rightPaneHtml}
+            </div>
+          `;
+        }).join("");
+
+        panel.innerHTML = `
+          <div class="panel-top">
+            <div>
+              <div style="font-weight:600;font-size:15px;">Stage 03 · Multimodal Extraction &amp; OCR-Anchored Spatial Grounding</div>
+              <div class="code-contract-bar mono">PreparedFile &rarr; extract_file() + ground_document() &rarr; DocumentExtraction + FieldEvidence</div>
+            </div>
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+              ${renderEngineTabs()}
+              ${renderBoxModeControls()}
+              <span style="color:var(--border-strong);">|</span>
+              <button type="button" class="btn-sm ${fieldFilter === 'populated' ? 'btn-primary' : ''}" onclick="setFieldFilter('populated')">Populated</button>
+              <button type="button" class="btn-sm ${fieldFilter === 'all' ? 'btn-primary' : ''}" onclick="setFieldFilter('all')">All Fields</button>
+              <button type="button" class="btn-sm ${extractViewMode === 'table' ? 'btn-primary' : ''}" onclick="setExtractView('table')">Field Table</button>
+              <button type="button" class="btn-sm ${extractViewMode === 'json' ? 'btn-primary' : ''}" onclick="setExtractView('json')">JSON</button>
+            </div>
+          </div>
+          ${docsHtml}
+          ${renderCodeFooter("step3")}
+        `;
+        Object.keys(docRegistry).forEach(updateDocSpotlightDOM);
+        return;
+      }
+
+      /* === STAGE 04: NORMALISE & RECONCILE (ALIGNMENT MATRIX + VISUAL EVIDENCE STRIPS) === */
+      if (activeStep === 3) {
+        const curRun = runResult.engine_runs[activeEngineTab] || runResult.engine_runs[runResult.primary_engine];
+        const rec = curRun.reconciliation.shipment_record;
+        if (!rec) {
+          panel.innerHTML = `<div>No valid documents available for reconciliation.</div>`;
+          return;
+        }
+        const s = rec.shipment_summary;
+        const matrix = curRun.reconciliation.alignment_matrix || { columns: [], rows: [] };
+        const duels = curRun.reconciliation.evidence_duels || [];
+        const ledger = curRun.normalisation_ledger || [];
+        const crits = duels.filter(m => m.severity === "CRITICAL");
+        const warns = duels.filter(m => m.severity === "WARNING");
+        const infos = duels.filter(m => m.severity === "INFO");
+
+        const matrixHtml = matrix.columns.length ? `
+          <div class="compare-card">
+            <div class="compare-head">
+              <strong>Cross-Document Alignment Matrix</strong>
+              <span class="mono" style="font-size:11.5px;color:var(--text-muted);">Stated values normalised to USD &amp; KG across ${matrix.columns.length} document(s)</span>
+            </div>
+            <div style="overflow-x:auto;">
+              <table class="diff-table">
+                <thead>
+                  <tr>
+                    <th>Attribute</th>
+                    ${matrix.columns.map(col => `<th>${esc(col.short)} · <span style="text-transform:capitalize;">${esc(col.doc_type.replace(/_/g, " "))}</span></th>`).join("")}
+                    <th>Canonical Reconciled</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${matrix.rows.map(row => {
+                    const stBadge = row.status === "CRITICAL"
+                      ? `<span class="badge badge-err mono">CONFLICT</span>`
+                      : (row.status === "WARNING"
+                          ? `<span class="badge badge-warn mono">WARNING</span>`
+                          : `<span class="badge badge-ok mono">MATCH ✓</span>`);
+                    return `
+                      <tr>
+                        <td style="font-weight:600;">${esc(row.attribute)}</td>
+                        ${row.cells.map(cell => `<td class="mono matrix-cell-${escAttr(cell.state)}">${esc(cell.text)}</td>`).join("")}
+                        <td class="mono" style="font-weight:700;">${esc(row.canonical)}</td>
+                        <td>${stBadge}</td>
+                      </tr>
+                    `;
+                  }).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ` : "";
+
+        const renderFindingCards = (items, badgeCls, openFirst) => items.map((m, idx) => {
+          const hasVisuals = (m.resolved_sources || []).length > 0;
+          const isOpen = openFirst && idx === 0 && hasVisuals;
+          return `
+            <details ${isOpen ? "open" : ""} style="border-top:1px solid var(--border);">
+              <summary style="padding:10px 14px;cursor:${hasVisuals ? 'pointer' : 'default'};list-style:none;display:flex;justify-content:space-between;gap:12px;align-items:flex-start;">
+                <div>
+                  <div class="mono" style="font-weight:600;font-size:12.5px;">${esc(m.field_name)}</div>
+                  <div style="font-size:12.5px;color:var(--text-secondary);margin-top:2px;">${esc(m.description)}</div>
+                </div>
+                <div style="display:flex;gap:6px;align-items:center;flex-shrink:0;">
+                  ${hasVisuals ? `<span class="badge badge-neutral mono">${m.resolved_sources.length} source proof(s) &#9662;</span>` : ""}
+                  <span class="badge ${badgeCls} mono">${esc(m.severity)}</span>
+                </div>
+              </summary>
+              ${hasVisuals ? renderEvidenceDuelStrip(m.resolved_sources, m.severity === "CRITICAL") : ""}
+            </details>
+          `;
+        }).join("");
+
+        const ledgerHtml = ledger.length ? `
+          <details class="compare-card">
+            <summary class="compare-head" style="cursor:pointer;list-style:none;">
+              <span>Deterministic Normalisations &amp; Verified Tenant Rules (${ledger.length} transforms), click to expand</span>
+              <span class="badge badge-accent mono">Tenant: ${esc(rec.tenant_id)}</span>
+            </summary>
+            <table class="diff-table">
+              <thead>
+                <tr><th>Category</th><th>File</th><th>Field</th><th>Stated Raw</th><th>Canonical</th><th>Rule</th></tr>
+              </thead>
+              <tbody>
+                ${ledger.map(item => `
+                  <tr>
+                    <td><span class="badge badge-neutral mono">${esc(item.category)}</span></td>
+                    <td class="mono">${esc(item.file.split("_")[0])} p.${item.page}</td>
+                    <td class="mono">${esc(item.field)}</td>
+                    <td class="mono" style="color:var(--text-secondary);">${esc(item.raw)}</td>
+                    <td class="mono" style="font-weight:600;color:var(--ok);">${esc(item.canonical)}</td>
+                    <td style="font-size:12px;color:var(--text-secondary);">${esc(item.reason)}</td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </details>
+        ` : "";
+
+        panel.innerHTML = `
+          <div class="panel-top">
+            <div>
+              <div style="font-weight:600;font-size:15px;">Stage 04 · Normalisation, Scope-Aware Reconciliation &amp; Visual Evidence</div>
+              <div class="code-contract-bar mono">list[ExtractedDocument] + TenantCorrectionStore &rarr; reconcile_shipment() &rarr; ShipmentRecord</div>
+            </div>
+            ${renderEngineTabs()}
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:12px 16px;background:var(--surface-subtle);border-radius:8px;border:1px solid var(--border);">
+            <div><div style="font-size:11px;color:var(--text-muted);">Normalised USD</div><div class="mono" style="font-size:17px;font-weight:600;">$${(s.total_amount_usd ?? 0).toLocaleString("en-US", { minimumFractionDigits: 2 })}</div></div>
+            <div><div style="font-size:11px;color:var(--text-muted);">Total Packages</div><div class="mono" style="font-size:17px;font-weight:600;">${(s.total_packages ?? 0).toLocaleString()} CTN</div></div>
+            <div><div style="font-size:11px;color:var(--text-muted);">Net Weight</div><div class="mono" style="font-size:17px;font-weight:600;">${(s.net_weight_kg ?? 0).toLocaleString()} kg</div></div>
+            <div><div style="font-size:11px;color:var(--text-muted);">Gross Weight</div><div class="mono" style="font-size:17px;font-weight:600;">${(s.gross_weight_kg ?? 0).toLocaleString()} kg</div></div>
+          </div>
+
+          ${matrixHtml}
+
+          ${crits.length ? `<div class="compare-card"><div class="compare-head"><strong style="color:var(--err);">Critical Cross-Document Discrepancies (${crits.length}), click any row to compare visual evidence</strong></div>${renderFindingCards(crits, "badge-err", true)}</div>` : ""}
+          ${warns.length ? `<div class="compare-card"><div class="compare-head"><strong style="color:var(--warn);">Warnings &amp; Coverage Gaps (${warns.length})</strong></div>${renderFindingCards(warns, "badge-warn", !crits.length)}</div>` : ""}
+
+          <details class="compare-card">
+            <summary class="compare-head" style="cursor:pointer;list-style:none;">
+              <span>Verified Cross-Document Matches (${infos.length}), click to inspect evidence</span>
+              <span class="badge badge-ok">Matched ✓</span>
+            </summary>
+            ${renderFindingCards(infos, "badge-ok", false)}
+          </details>
+
+          ${ledgerHtml}
+
+          <details class="compare-card">
+            <summary class="compare-head" style="cursor:pointer;list-style:none;">
+              <span>Canonical ShipmentRecord JSON, click to inspect</span>
+              <span class="badge badge-neutral mono">shipment_record.schema.json</span>
+            </summary>
+            <pre class="mono">${esc(JSON.stringify(rec, null, 2))}</pre>
+          </details>
+
+          ${renderCodeFooter("step4")}
+        `;
+        return;
+      }
+
+      /* === STAGE 05: BENCHMARK & GOLDEN EVALUATION === */
+      if (activeStep === 4) {
+        const engs = runResult.engines || ["cloud"];
+        const isMulti = engs.length > 1;
+        const primaryRun = runResult.engine_runs[engs[0]];
+        const gSum = primaryRun.grounding_summary || { grounded_fields: 0, populated_fields: 0, coverage_pct: 0 };
+
+        const scoreboardHtml = `
+          <div style="display:grid;grid-template-columns:repeat(${Math.max(3, engs.length + 1)},minmax(0,1fr));gap:12px;">
+            ${engs.map(e => {
+              const r = runResult.engine_runs[e];
+              const accTxt = r.overall_rule_pct !== null
+                ? `${r.overall_rule_pct}% Rule (${r.overall_strict_pct}% Strict)`
+                : `${r.extractions.length} Doc(s) Schema-Valid ✓`;
+              const costTxt = `$${(r.usage?.estimated_cost_usd ?? 0).toFixed(4)}`;
+              return `
+                <div style="padding:12px 16px;border:1px solid var(--border);border-radius:8px;background:var(--surface-subtle);">
+                  <div style="font-weight:600;font-size:13px;">${esc(r.engine_label)}</div>
+                  <div class="mono" style="font-size:16px;font-weight:700;color:var(--accent);margin-top:4px;">${accTxt}</div>
+                  <div class="mono" style="font-size:11.5px;color:var(--text-muted);margin-top:2px;">
+                    Latency: ${r.extract_ms}ms &nbsp;·&nbsp; Cost: ${costTxt}
+                  </div>
+                </div>
+              `;
+            }).join("")}
+            <div style="padding:12px 16px;border:1px solid var(--border);border-radius:8px;background:var(--surface-subtle);">
+              <div style="font-weight:600;font-size:13px;">Spatial Grounding Coverage</div>
+              <div class="mono" style="font-size:16px;font-weight:700;color:var(--ok);margin-top:4px;">
+                ${gSum.coverage_pct}% (${gSum.grounded_fields}/${gSum.populated_fields})
+              </div>
+              <div class="mono" style="font-size:11.5px;color:var(--text-muted);margin-top:2px;">
+                0 JSON Schema Validation Errors
+              </div>
+            </div>
+          </div>
+        `;
+
+        const baseComps = primaryRun.comparisons;
+        const evalBlocks = baseComps.map((c, docIdx) => {
+          const perEngComp = engs.map(e => {
+            const list = runResult.engine_runs[e].comparisons;
+            return list.find(x => x.file === c.file && JSON.stringify(x.pages) === JSON.stringify(c.pages))
+              || list.find(x => x.file === c.file)
+              || list[docIdx];
+          });
+
+          const filteredIndices = c.field_rows
+            .map((r, idx) => ({ r, idx }))
+            .filter(({ r, idx }) => {
+              if (fieldFilter === "populated") {
+                return perEngComp.some(ec => {
+                  const pv = ec?.field_rows?.[idx]?.produced;
+                  return pv !== null && pv !== undefined && JSON.stringify(pv) !== "[]";
+                }) || (r.golden !== null && r.golden !== undefined && JSON.stringify(r.golden) !== "[]");
+              }
+              if (fieldFilter === "diffs") {
+                if (c.has_golden) {
+                  return perEngComp.some(ec => !(ec?.field_rows?.[idx]?.rule_ok));
+                }
+                const vals = new Set(perEngComp.map(ec => JSON.stringify(ec?.field_rows?.[idx]?.produced)));
+                return vals.size > 1;
+              }
+              return true;
+            });
+
+          const contentHtml = evalViewMode === "table" ? `
+            <div style="max-height:480px;overflow-y:auto;">
+              <table class="diff-table">
+                <thead>
+                  <tr>
+                    <th>Field</th>
+                    ${c.has_golden ? `<th>Reference (${esc(c.golden_name)})</th>` : ""}
+                    ${engs.map(e => `<th>${esc(runResult.engine_runs[e].engine_label)}</th>`).join("")}
+                    <th>Source</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${filteredIndices.length === 0 ? `
+                    <tr><td colspan="7" style="color:var(--text-muted);text-align:center;padding:18px;">0 differences, 100% agreement across selected filter.</td></tr>
+                  ` : filteredIndices.map(({ r, idx }) => `
+                    <tr>
+                      <td class="mono" style="font-weight:500;">${esc(r.field)}</td>
+                      ${c.has_golden ? `<td class="mono" style="color:var(--text-secondary);">${esc(r.golden)}</td>` : ""}
+                      ${perEngComp.map(ec => {
+                        const er = ec?.field_rows?.[idx];
+                        if (!er) return `<td class="mono">-</td>`;
+                        if (c.has_golden) {
+                          const mark = er.rule_ok
+                            ? `<span style="color:var(--ok);font-weight:700;">&#10003;</span> `
+                            : `<span style="color:var(--err);font-weight:700;">&times;</span> `;
+                          return `<td class="mono">${mark}${esc(er.produced)}</td>`;
+                        }
+                        return `<td class="mono">${esc(er.produced)}</td>`;
+                      }).join("")}
+                      <td>${renderProvenanceBadge(r.evidence, Boolean(r.is_flagged), r.flag_reason)}</td>
+                    </tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            </div>
+          ` : `
+            <div class="side-by-side" style="grid-template-columns:repeat(${Math.min(3, engs.length + (c.has_golden ? 1 : 0))},minmax(0,1fr));">
+              ${engs.map((e, i) => `
+                <div class="side-col">
+                  <div class="side-col-title">${esc(runResult.engine_runs[e].engine_label)}</div>
+                  <pre class="mono">${esc(JSON.stringify(perEngComp[i]?.produced_json || {}, null, 2))}</pre>
+                </div>
+              `).join("")}
+              ${c.has_golden ? `
+                <div class="side-col">
+                  <div class="side-col-title">Reference (golden/${esc(c.golden_name)})</div>
+                  <pre class="mono">${esc(JSON.stringify(c.golden_json, null, 2))}</pre>
+                </div>
+              ` : ""}
+            </div>
+          `;
+
+          const badges = c.has_golden
+            ? engs.map((e, i) => {
+                const ec = perEngComp[i];
+                return ec ? `<span class="badge ${ec.rule_pct >= 95 ? 'badge-ok' : 'badge-warn'} mono">${isMulti ? esc(runResult.engine_runs[e].engine_label) + ": " : ""}${ec.rule_hits}/${ec.total_fields} (${ec.rule_pct}%)</span>` : "";
+              }).join("")
+            : `<span class="badge badge-neutral mono">No golden file (schema &amp; cross-doc verified)</span>`;
+
+          return `
+            <div class="compare-card">
+              <div class="compare-head">
+                <div>
+                  <strong class="mono">${esc(c.file)}</strong>
+                  <span style="color:var(--text-muted);font-size:12px;margin-left:8px;">(pages ${c.pages.join(",")})</span>
+                </div>
+                <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                  ${badges}
+                </div>
+              </div>
+              ${contentHtml}
+            </div>
+          `;
+        }).join("");
+
+        panel.innerHTML = `
+          <div class="panel-top">
+            <div>
+              <div style="font-weight:600;font-size:15px;">Stage 05 · Reference Benchmark &amp; Multi-Engine Evaluation</div>
+              <div class="code-contract-bar mono">Predicted JSON + golden/ &rarr; evaluate.compare_document() &rarr; Rule &amp; Strict Accuracy</div>
+            </div>
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+              <button type="button" class="btn-sm ${fieldFilter === 'populated' ? 'btn-primary' : ''}" onclick="setFieldFilter('populated')">Populated</button>
+              <button type="button" class="btn-sm ${fieldFilter === 'all' ? 'btn-primary' : ''}" onclick="setFieldFilter('all')">All Fields</button>
+              ${(isMulti || baseComps.some(x => x.has_golden)) ? `<button type="button" class="btn-sm ${fieldFilter === 'diffs' ? 'btn-primary' : ''}" onclick="setFieldFilter('diffs')">Differences Only</button>` : ""}
+              <span style="color:var(--border-strong);">|</span>
+              <button type="button" class="btn-sm ${evalViewMode === 'table' ? 'btn-primary' : ''}" onclick="setEvalView('table')">Comparison Table</button>
+              <button type="button" class="btn-sm ${evalViewMode === 'json' ? 'btn-primary' : ''}" onclick="setEvalView('json')">Side-by-Side JSON</button>
+            </div>
+          </div>
+          ${scoreboardHtml}
+          ${evalBlocks}
+          ${renderCodeFooter("step5")}
+        `;
+      }
+    }
+
+    async function init() {
+      const data = await (await fetch("/api/catalog")).json();
+      catalog = data.samples;
+      snippets = data.snippets;
+      renderGrid();
+      const params = new URLSearchParams(location.search);
+      if (params.get("demo_a02") === "1") {
+        pickPreset(["D-02"], "alder_vine");
+        selectAllEngines();
+        await runBackend();
+        goToStep(4);
+      } else if (params.get("demo")) {
+        pickPreset(params.get("demo").split(","), params.get("tenant") || "alder_vine");
+        if (params.get("mode")) boxMode = params.get("mode");
+        if (params.get("compare_all") === "1") selectAllEngines();
+        await runBackend();
+        goToStep(Number(params.get("step") ?? 2));
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
