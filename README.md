@@ -50,18 +50,25 @@ company, number and document in `documents/` is synthetic, generated
 by `tools/generate_packets.py`. Regenerate them any time with
 `make packets`.
 
-The Alder packet has a digital invoice, a stamped invoice photo, a
-multi-sheet packing list whose summary sheet disagrees with its detail
-sheet, a scanned bill of lading, and a three-page forwarder scan. The
-Copperline packet has a digital invoice and a skewed packing-list scan.
+The Alder packet has a dense digital invoice, a stamped and
+hand-corrected invoice photo in EUR, a formatted packing-list workbook
+whose retyped summary sheet disagrees with its detail sheet, a faded
+bill of lading scan, and a three-page forwarder bundle: certificate of
+origin, certificate of analysis, and a separator sheet that is not a
+trade document. The Copperline packet has a digital invoice and a
+skewed, faded packing-list scan with warehouse tick marks. Weights
+appear in kg and lb, amounts in USD and EUR, and a few discrepancies
+are planted on purpose: a summary-sheet weight conflict, almonds on
+the packing list but not the invoice, a handwritten quantity query,
+and a second invoice issued after the bill of lading was cut.
 
 Measured on this machine, offline, deterministic engine:
 
 - Golden evaluation: 76 of 76 fields correct across the two digital
   invoices, strict and rule-based. That is exactness on labelled
   synthetic documents. It proves the pipeline, not real-world accuracy.
-- Grounding coverage: 0.91 of populated fields on the digital invoice,
-  grounded to text lines. 0.97 on the packing list, grounded to exact
+- Grounding coverage: 0.94 of populated fields on the digital invoice,
+  grounded to text lines. 1.00 on the packing list, grounded to exact
   Sheet!Cell coordinates.
 - The summary-sheet conflict is caught as a critical finding with both
   cells cited. Net weight 17,800 kg in the detail sheet against
